@@ -4,13 +4,14 @@ const FALLBACK_ERROR = 'Something went wrong while generating your trip. Please 
 
 export async function generateTrip(preferences) {
   try {
-    const { destination, tripDates, budget, groupSize, vibeType } = preferences
+    const { destination, tripDates, budget, groupSize, vibeType, secondaryPreferences } = preferences
     const response = await api.post('/vibe/generate', {
       destination,
       tripDates,
       budget,
       groupSize,
       vibeType,
+      secondaryPreferences: secondaryPreferences || [],
     })
     return response.data.data.tripOptions
   } catch (error) {

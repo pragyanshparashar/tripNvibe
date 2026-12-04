@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTrip } from '../context/TripContext'
 import { generateTrip } from '../services/vibeService'
+import { isPrimaryMood } from '../constants/vibes'
 import LoadingScreen from '../components/common/LoadingScreen'
 import ErrorState from '../components/common/ErrorState'
 
@@ -25,7 +26,9 @@ export default function GeneratingPage() {
       preferences.tripDates?.endDate &&
       preferences.budget &&
       preferences.groupSize &&
-      preferences.vibeType
+      // A session saved before the mood list changed may hold an old vibe:
+      // send the user back to the Vibe Check instead of failing on the server.
+      isPrimaryMood(preferences.vibeType)
   )
   const requestInFlight = useRef(false)
 

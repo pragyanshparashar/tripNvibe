@@ -24,6 +24,10 @@ const roomSchema = new mongoose.Schema({
     type: String,
     required: true
    },
+   secondaryPreferences: {
+    type: [String],
+    default: []
+   },
 budget: {
     type: Number, 
     required: true

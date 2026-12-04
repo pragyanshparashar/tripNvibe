@@ -42,6 +42,7 @@ export default function CreateRoomPage() {
         destination: preferences.destination,
         tripDates: preferences.tripDates,
         vibeType: preferences.vibeType,
+        secondaryPreferences: preferences.secondaryPreferences || [],
         budget: Number(preferences.budget),
         groupSize: Number(preferences.groupSize),
         selectedTrip: isShortlist ? null : selectedItineraries[0],

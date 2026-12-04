@@ -10,7 +10,6 @@ import EmptyState from '../components/common/EmptyState'
 import Button from '../components/common/Button'
 import RoomHeader from '../components/room/RoomHeader'
 import ParticipantList from '../components/room/ParticipantList'
-import ShareRoomPanel from '../components/room/ShareRoomPanel'
 import HeroSummaryCard from '../components/room/HeroSummaryCard'
 import LogisticsCard from '../components/room/LogisticsCard'
 import DummyMapCard from '../components/room/DummyMapCard'
@@ -207,10 +206,6 @@ export default function TripRoomPage() {
           </Button>
         </div>
       )}
-
-      <div className="mt-8">
-        <ShareRoomPanel roomCode={room.roomCode} />
-      </div>
     </div>
   )
 }

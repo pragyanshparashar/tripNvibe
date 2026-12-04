@@ -2,6 +2,7 @@ const getItineraryPrompt = require("../../prompts/itinerary.prompts");
 
 function buildPrompt(tripDetails) {
   const masterPrompt = getItineraryPrompt();
+  const secondaryPreferences = tripDetails.secondaryPreferences || [];
 
   const userTripDetails = `
 Destination: ${tripDetails.destination}
@@ -14,7 +15,9 @@ Budget: ₹${tripDetails.budget}
 
 Group Size: ${tripDetails.groupSize}
 
-Vibe Type: ${tripDetails.vibeType}
+Primary Mood: ${tripDetails.vibeType}
+
+Secondary Preferences: ${secondaryPreferences.length ? secondaryPreferences.join(", ") : "None"}
 `;
 
   const finalPrompt = `

@@ -32,4 +32,25 @@ const GEMINI = {
     REQUEST_TIMEOUT_MS : 45000
 }
 
-module.exports = {ROOM_STATUS,GEMINI};
+// The trip's intent is one primary mood plus optional secondary preferences.
+// A single primary keeps the AI's ranking focused; secondaries only refine it.
+// Keep these lists in sync with frontend/src/constants/vibes.js.
+const VIBE = {
+    PRIMARY_MOODS : [
+        'Couple Getaway',
+        'Friends & Celebration',
+        'Nature Escape',
+        'Adventure & Camping'
+    ],
+    SECONDARY_PREFERENCES : [
+        'Luxury Stay',
+        'Games & Activities',
+        'Party-Friendly',
+        'Nature & Scenic Views',
+        'Near the Beach',
+        'Private Pool'
+    ],
+    MAX_SECONDARY_PREFERENCES : 3
+}
+
+module.exports = {ROOM_STATUS,GEMINI,VIBE};

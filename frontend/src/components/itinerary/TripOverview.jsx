@@ -26,7 +26,8 @@ export default function TripOverview({ itinerary, preferences }) {
         />
         <StatBlock label="Duration" value={duration ? `${duration} days` : itinerary.dayWisePlan?.length ? `${itinerary.dayWisePlan.length} days` : null} />
         <StatBlock label="Group size" value={preferences?.groupSize ? `${preferences.groupSize} people` : null} />
-        <StatBlock label="Vibe" value={preferences?.vibeType} />
+        <StatBlock label="Mood" value={preferences?.vibeType} />
+        <StatBlock label="Extras" value={preferences?.secondaryPreferences?.join(', ')} />
         <StatBlock label="Estimated cost" value={formatCurrency(itinerary.estimatedCost)} />
       </dl>
 

@@ -6,6 +6,28 @@ const validateBudget = require("../services/ai/budgetValidator.service");
 const {
   successResponse
 } = require("../utils/responseHandler");
+const { VIBE } = require("../constants/app.constants");
+
+// Returns an error message, or null when the vibe input is valid.
+function validateVibe(vibeType, secondaryPreferences) {
+  if (!VIBE.PRIMARY_MOODS.includes(vibeType)) {
+    return "Please choose one primary mood";
+  }
+
+  if (!Array.isArray(secondaryPreferences)) {
+    return "Secondary preferences must be a list";
+  }
+
+  if (secondaryPreferences.length > VIBE.MAX_SECONDARY_PREFERENCES) {
+    return `Choose up to ${VIBE.MAX_SECONDARY_PREFERENCES} secondary preferences`;
+  }
+
+  if (secondaryPreferences.some((pref) => !VIBE.SECONDARY_PREFERENCES.includes(pref))) {
+    return "Unknown secondary preference";
+  }
+
+  return null;
+}
 
 async function generateTrip(req, res, next) {
   try {
@@ -14,7 +36,8 @@ async function generateTrip(req, res, next) {
       tripDates,
       budget,
       groupSize,
-      vibeType
+      vibeType,
+      secondaryPreferences = []
     } = req.body;
 
     if (
@@ -32,12 +55,21 @@ async function generateTrip(req, res, next) {
       });
     }
 
+    const vibeError = validateVibe(vibeType, secondaryPreferences);
+    if (vibeError) {
+      return res.status(400).json({
+        success: false,
+        message: vibeError
+      });
+    }
+
     const tripDetails = {
       destination,
       tripDates,
       budget,
       groupSize,
-      vibeType
+      vibeType,
+      secondaryPreferences
     };
 
     // Step 1: Build Gemini prompt

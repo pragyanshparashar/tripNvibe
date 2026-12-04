@@ -8,6 +8,8 @@ import DatesStep from '../components/vibeCheck/DatesStep'
 import BudgetStep from '../components/vibeCheck/BudgetStep'
 import GroupSizeStep from '../components/vibeCheck/GroupSizeStep'
 import VibeTypeStep from '../components/vibeCheck/VibeTypeStep'
+import SecondaryPreferencesStep from '../components/vibeCheck/SecondaryPreferencesStep'
+import { isPrimaryMood, MAX_SECONDARY_PREFERENCES } from '../constants/vibes'
 
 const steps = [
   {
@@ -47,10 +49,17 @@ const steps = [
   },
   {
     key: 'vibeType',
-    title: "What's your vibe?",
+    title: "What's the main mood?",
     subtitle: 'Pick the one that fits best.',
     Component: VibeTypeStep,
-    isValid: (v) => Boolean(v),
+    isValid: (v) => isPrimaryMood(v),
+  },
+  {
+    key: 'secondaryPreferences',
+    title: 'Anything else you want?',
+    subtitle: `Optional: pick up to ${MAX_SECONDARY_PREFERENCES}.`,
+    Component: SecondaryPreferencesStep,
+    isValid: (v) => !v || (Array.isArray(v) && v.length <= MAX_SECONDARY_PREFERENCES),
   },
 ]
 

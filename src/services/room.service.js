@@ -12,6 +12,7 @@ async function createRoom (roomData) {
         destination: roomData.destination,
         tripDates: roomData.tripDates,
         vibeType: roomData.vibeType,
+        secondaryPreferences: Array.isArray(roomData.secondaryPreferences) ? roomData.secondaryPreferences : [],
         budget: roomData.budget,
         groupSize: roomData.groupSize,
         tripOptions: isShortlist ? roomData.tripOptions : [],
