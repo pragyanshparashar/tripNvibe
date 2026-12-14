@@ -13,7 +13,7 @@ function readErrorCode(error){
     return match ? Number(match[1]) : null;
 }
 
-async function callModel(model, prompt){
+async function callModel(model, prompt, timeoutMs = GEMINI.REQUEST_TIMEOUT_MS){
     const response = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -24,7 +24,7 @@ async function callModel(model, prompt){
             maxOutputTokens: GEMINI.MAX_OUTPUT_TOKENS,
             // Without this a stalled upstream call holds the client's HTTP
             // connection open forever instead of failing.
-            abortSignal: AbortSignal.timeout(GEMINI.REQUEST_TIMEOUT_MS)
+            abortSignal: AbortSignal.timeout(timeoutMs)
         }
     })
 
@@ -79,3 +79,36 @@ async function generateTripItinerary(prompt){
 }
 
 module.exports = generateTripItinerary;
+
+// Single call with Google Search grounding, used only by the optional web villa
+// source. Returns the model's text plus the web pages it consulted. Needs a key
+// whose plan includes search grounding; otherwise it throws and the caller moves on.
+async function searchWithGrounding(prompt){
+    const response = await ai.models.generateContent({
+        model: GEMINI.FALLBACK_MODEL,
+        contents: prompt,
+        config: {
+            tools: [{ googleSearch: {} }],
+            // Shorter than a normal call: if search is slow we would rather
+            // move on to Gemini's own knowledge than keep the user waiting.
+            abortSignal: AbortSignal.timeout(GEMINI.WEB_SEARCH_TIMEOUT_MS)
+        }
+    })
+
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    return {
+        text: response.text || "",
+        sources: chunks.map((c) => c.web?.uri).filter(Boolean)
+    };
+}
+
+module.exports.searchWithGrounding = searchWithGrounding;
+
+// Short JSON task (listing or converting villas) on the fast model with a tight
+// limit and no fallback. Keeps the villa steps from eating the time budget the
+// itinerary call needs; the planner treats a failure as "source unavailable".
+async function quickJson(prompt){
+    return callModel(GEMINI.FALLBACK_MODEL, prompt, GEMINI.WEB_SEARCH_TIMEOUT_MS);
+}
+
+module.exports.quickJson = quickJson;

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useTrip } from '../context/TripContext'
+import SourceNotice from '../components/itinerary/SourceNotice'
 import ItineraryGrid from '../components/itinerary/ItineraryGrid'
 import EmptyState from '../components/common/EmptyState'
 import Button from '../components/common/Button'
@@ -37,6 +38,7 @@ export default function ItineraryResultsPage() {
           TripnVibe&rsquo;s AI built {itineraryOptions.length} option{itineraryOptions.length > 1 ? 's' : ''} for your group.
           Tap the ✓ to shortlist one or more, or open one to see the full plan.
         </p>
+        <SourceNotice itineraries={itineraryOptions} />
       </div>
 
       <ItineraryGrid

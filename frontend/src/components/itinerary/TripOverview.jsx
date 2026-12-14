@@ -1,4 +1,6 @@
 import { formatCurrency, formatDateRange, tripDurationInDays } from '../../utils/format'
+import StayBadge from './StayBadge'
+import MatchReasons from './MatchReasons'
 
 function StatBlock({ label, value }) {
   if (!value) return null
@@ -15,8 +17,16 @@ export default function TripOverview({ itinerary, preferences }) {
 
   return (
     <div className="rounded-3xl bg-white p-6 shadow-soft sm:p-8">
+      <StayBadge status={itinerary.stayStatus} className="mb-3" />
       <h2 className="font-display text-2xl font-bold text-navy-900">{itinerary.title}</h2>
       {itinerary.summary && <p className="mt-3 font-body text-navy-600">{itinerary.summary}</p>}
+
+      {itinerary.matchReasons?.length > 0 && (
+        <div className="mt-5 rounded-2xl bg-teal-50 p-4">
+          <p className="mb-2 font-body text-xs font-semibold uppercase tracking-wide text-teal-700">Why this fits</p>
+          <MatchReasons reasons={itinerary.matchReasons} />
+        </div>
+      )}
 
       <dl className="mt-6 grid grid-cols-2 gap-5 border-t border-navy-900/5 pt-6 sm:grid-cols-3">
         <StatBlock label="Destination" value={preferences?.destination} />
@@ -26,7 +36,8 @@ export default function TripOverview({ itinerary, preferences }) {
         />
         <StatBlock label="Duration" value={duration ? `${duration} days` : itinerary.dayWisePlan?.length ? `${itinerary.dayWisePlan.length} days` : null} />
         <StatBlock label="Group size" value={preferences?.groupSize ? `${preferences.groupSize} people` : null} />
-        <StatBlock label="Vibe" value={preferences?.vibeType} />
+        <StatBlock label="Mood" value={preferences?.vibeType} />
+        <StatBlock label="Extras" value={preferences?.secondaryPreferences?.join(', ')} />
         <StatBlock label="Estimated cost" value={formatCurrency(itinerary.estimatedCost)} />
       </dl>
 
@@ -36,6 +47,16 @@ export default function TripOverview({ itinerary, preferences }) {
             <div>
               <p className="font-body text-xs font-semibold uppercase tracking-wide text-navy-400">🏨 Stay</p>
               <p className="mt-1 font-body text-sm text-navy-700">{itinerary.hotelSuggestion}</p>
+              {itinerary.villa?.sourceUrl && (
+                <a
+                  href={itinerary.villa.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-block font-body text-xs font-semibold text-teal-600 hover:text-teal-700"
+                >
+                  View listing →
+                </a>
+              )}
             </div>
           )}
           {itinerary.transportation && (

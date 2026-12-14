@@ -9,6 +9,7 @@ const emptyPreferences = {
   budget: '',
   groupSize: '',
   vibeType: '',
+  secondaryPreferences: [],
 }
 
 function loadInitialState() {

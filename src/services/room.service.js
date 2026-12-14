@@ -1,6 +1,7 @@
 const Room = require("../models/room")
 const generateRoomCode = require("../utils/generateRoomCode")
 const { ROOM_STATUS } = require("../constants/app.constants")
+const { recordGroupDecision } = require("./villa/villaFeedback.service")
 
 async function createRoom (roomData) {
     const roomCode = generateRoomCode();
@@ -12,6 +13,7 @@ async function createRoom (roomData) {
         destination: roomData.destination,
         tripDates: roomData.tripDates,
         vibeType: roomData.vibeType,
+        secondaryPreferences: Array.isArray(roomData.secondaryPreferences) ? roomData.secondaryPreferences : [],
         budget: roomData.budget,
         groupSize: roomData.groupSize,
         tripOptions: isShortlist ? roomData.tripOptions : [],
@@ -79,10 +81,18 @@ async function finalizeVoting(roomCode, choiceIndex){
         throw new Error("Invalid itinerary choice");
     }
 
+    const alreadyFinalized = room.roomStatus === ROOM_STATUS.FINALIZED;
     room.selectedTrip = room.tripOptions[choiceIndex];
     room.roomStatus = ROOM_STATUS.FINALIZED;
 
     await room.save();
+
+    // Count each decision once, and never let feedback failure undo a finalize.
+    if (!alreadyFinalized) {
+        recordGroupDecision(room.tripOptions, choiceIndex).catch((error) =>
+            console.log("VILLA FEEDBACK ERROR:", error.message)
+        );
+    }
     return room;
 }
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { formatCurrency } from '../../utils/format'
 import { usePhoto } from '../../hooks/usePhoto'
+import StayBadge from './StayBadge'
+import MatchReasons from './MatchReasons'
 
 const accentClasses = [
   'from-teal-400 to-amber-400',
@@ -12,7 +14,16 @@ const accentClasses = [
 export default function ItineraryCard({ itinerary, index, onView, onToggleSelect, isSelected }) {
   const accent = accentClasses[index % accentClasses.length]
   const dayCount = itinerary.dayWisePlan?.length
-  const { photo, isLoading } = usePhoto(itinerary.title)
+  // With a matched villa, search scenery of its area instead of the creative
+  // title: a photo of "Anjuna, Goa" is honest; a random villa photo is not.
+  const villaPhoto = itinerary.villa?.photos?.[0]
+  const photoQuery = villaPhoto
+    ? null
+    : itinerary.villa
+      ? `${itinerary.villa.area} ${itinerary.villa.destination}`
+      : itinerary.title
+  const { photo: searchedPhoto, isLoading } = usePhoto(photoQuery)
+  const photo = villaPhoto ? { url: villaPhoto, alt: itinerary.villa.name } : searchedPhoto
   const [photoFailed, setPhotoFailed] = useState(false)
   const showPhoto = photo && !photoFailed
 
@@ -78,8 +89,24 @@ export default function ItineraryCard({ itinerary, index, onView, onToggleSelect
       </div>
 
       <div className="flex flex-1 flex-col px-6 py-5">
+        <div>
+          <StayBadge status={itinerary.stayStatus} />
+          {itinerary.villa && (
+            <p className="mt-2 font-display text-sm font-semibold text-navy-800">
+              🏡 {itinerary.villa.name}
+              {itinerary.villa.area ? <span className="font-body font-normal text-navy-500"> · {itinerary.villa.area}</span> : null}
+            </p>
+          )}
+        </div>
+
         {itinerary.summary && (
-          <p className="font-body text-sm text-navy-600 line-clamp-3">{itinerary.summary}</p>
+          <p className="mt-3 font-body text-sm text-navy-600 line-clamp-3">{itinerary.summary}</p>
+        )}
+
+        {itinerary.matchReasons?.length > 0 && (
+          <div className="mt-3">
+            <MatchReasons reasons={itinerary.matchReasons} limit={3} />
+          </div>
         )}
 
         <div className="mt-4 font-display text-2xl font-bold text-navy-900">
