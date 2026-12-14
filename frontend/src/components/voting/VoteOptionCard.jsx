@@ -1,11 +1,21 @@
 import { useState } from 'react'
 import { formatCurrency } from '../../utils/format'
 import { usePhoto } from '../../hooks/usePhoto'
+import StayBadge from '../itinerary/StayBadge'
 
 export default function VoteOptionCard({ itinerary, index, voteCount, totalVotes, isMyVote, onVote, onViewDetail }) {
   const percentage = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0
   const dayCount = itinerary.dayWisePlan?.length
-  const { photo, isLoading } = usePhoto(itinerary.title)
+  // With a matched villa, search scenery of its area instead of the creative
+  // title: a photo of "Anjuna, Goa" is honest; a random villa photo is not.
+  const villaPhoto = itinerary.villa?.photos?.[0]
+  const photoQuery = villaPhoto
+    ? null
+    : itinerary.villa
+      ? `${itinerary.villa.area} ${itinerary.villa.destination}`
+      : itinerary.title
+  const { photo: searchedPhoto, isLoading } = usePhoto(photoQuery)
+  const photo = villaPhoto ? { url: villaPhoto, alt: itinerary.villa.name } : searchedPhoto
   const [photoFailed, setPhotoFailed] = useState(false)
   const showPhoto = photo && !photoFailed
 
@@ -42,6 +52,12 @@ export default function VoteOptionCard({ itinerary, index, voteCount, totalVotes
             </span>
           </div>
 
+          <div className="mt-2">
+            <StayBadge status={itinerary.stayStatus} />
+          </div>
+          {itinerary.villa && (
+            <p className="mt-2 font-body text-sm font-semibold text-navy-700">🏡 {itinerary.villa.name}</p>
+          )}
           {itinerary.summary && (
             <p className="mt-2 font-body text-sm text-navy-500 line-clamp-2">{itinerary.summary}</p>
           )}

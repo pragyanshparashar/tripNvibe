@@ -1,10 +1,25 @@
 const { GEMINI } = require("../constants/app.constants");
 
-function getItineraryPrompt() {
+// villaMode: true when the options must be built around the matched stays that
+// the prompt builder lists. The AI then writes itineraries but never picks or
+// invents the stay itself.
+function getItineraryPrompt({ optionCount = GEMINI.TRIP_OPTION_COUNT, villaMode = false } = {}) {
+  const villaRules = villaMode ? `
+9. A list of "Matched Stays" is given below. Build each option around exactly ONE
+   of those stays, using a different stay for each option.
+10. Never invent, rename or add a stay. Copy the stay's name exactly into
+   "hotelSuggestion" and its id exactly into "villaId".
+11. Plan activities, restaurants and transport near the stay's area.
+12. "estimatedCost" is the total per person: the stay cost per person given for
+   that stay, plus your estimate for food, transport and activities.
+` : `
+9. Set "villaId" to "" (no matched stays are available).
+`;
+
   return `
 You are an expert travel planner.
 
-Generate ${GEMINI.TRIP_OPTION_COUNT} different trip itinerary options based on the user's travel details.
+Generate ${optionCount} different trip itinerary options based on the user's travel details.
 
 Rules:
 
@@ -26,12 +41,13 @@ Rules:
 8. The Primary Mood is the main intent: every option must clearly fit it.
    Secondary Preferences are nice-to-haves: work in as many as the budget allows,
    but never at the expense of the Primary Mood.
-
+${villaRules}
 Return JSON in this format:
 
 {
   "tripOptions": [
     {
+      "villaId": "",
       "title": "",
       "summary": "",
       "estimatedCost": 0,

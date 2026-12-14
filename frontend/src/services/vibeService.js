@@ -13,7 +13,8 @@ export async function generateTrip(preferences) {
       vibeType,
       secondaryPreferences: secondaryPreferences || [],
     })
-    return response.data.data.tripOptions
+    const { tripOptions = [], noMatch = null } = response.data.data
+    return { tripOptions, noMatch }
   } catch (error) {
     if (error.code === 'ECONNABORTED') {
       throw new Error('This is taking longer than expected. Please try again.')

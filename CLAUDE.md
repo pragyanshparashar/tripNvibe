@@ -18,16 +18,22 @@ Client roadmap: [docs/IMPROVEMENT_ROADMAP.md](docs/IMPROVEMENT_ROADMAP.md) (orig
 | Photos | Unsplash API (`frontend/src/services/unsplashService.js`) |
 | Hosting | Render, single web service (`render.yaml`). The backend also serves the built frontend from `frontend/dist` |
 
-There are no automated tests yet (`npm test` is a placeholder). Verify with lint, build and a manual run.
+Tests: `npm test` runs the backend unit tests in `tests/` (Node's built-in runner, no extra packages). They cover requirements, filters, no-match, ranking, CSV import and the planning flow with the database and Gemini faked. There are no frontend tests: verify with lint, build and a manual run.
 
 ## Layout
 
 ```
 src/                     backend (CommonJS)
   controllers/ routes/ services/ models/ middlewares/ config/ utils/
-  prompts/itinerary.prompts.js        master AI prompt
+  prompts/itinerary.prompts.js        master AI prompt (normal mode and villa mode)
   services/ai/                         prompt builder, Gemini call, parser, budget validator
-  constants/app.constants.js           ROOM_STATUS, GEMINI settings, VIBE lists
+  services/tripPlanner.service.js      the whole planning flow, see "How a trip is planned"
+  services/villa/                      requirements, filter, ranker, catalog, CSV, web source, feedback
+  models/villa.js                      villa record
+  constants/app.constants.js           ROOM_STATUS, GEMINI settings, VIBE lists, VILLA rules and weights
+scripts/importVillas.js  load villas from CSV into MongoDB
+data/sample-villas.csv   8 SAMPLE villas for testing (not real properties)
+tests/                   backend unit tests
 frontend/src/            React app
   pages/ components/ context/TripContext.jsx  services/ constants/vibes.js
 docs/                    client roadmap and survey results
@@ -46,10 +52,14 @@ npm start                                         # backend on PORT (serves fron
 npm run dev --prefix frontend                     # frontend dev server
 npm run build                                     # production build (what Render runs)
 npm run lint --prefix frontend                    # lint
+npm test                                          # backend unit tests
+npm run import:villas -- data/sample-villas.csv --dry-run   # check a villa CSV
+npm run import:villas -- path/to/villas.csv                 # load it into MONGO_URI
 ```
 
 Environment variables go in `.env` (root) and `frontend/.env`. **Both are git-ignored and must never be committed.** Names only:
-`PORT`, `MONGO_URI`, `GEMINI_API_KEY`, `CLIENT_URL`, `NODE_ENV`, `VITE_UNSPLASH_ACCESS_KEY`.
+`PORT`, `MONGO_URI`, `GEMINI_API_KEY`, `CLIENT_URL`, `NODE_ENV`, `VITE_UNSPLASH_ACCESS_KEY`,
+and optional `VILLA_WEB_SEARCH=true` (turns on the web villa source; off by default).
 On Render these are set in the dashboard (`sync: false` in `render.yaml`).
 
 ## Rules
@@ -60,7 +70,10 @@ On Render these are set in the dashboard (`sync: false` in `render.yaml`).
 4. **Keep the Gemini models pinned.** Do not switch to `-latest` aliases. Keep the timeout and fallback model behaviour.
 5. **Room code is shown only at room creation.** It is not shown on the Trip Room page. Friends join through the invite link.
 6. **Check with real exit codes.** Run lint and build separately. Piping them through `tail` hides failures.
-7. **Do not keep the project in an iCloud-synced folder** (`~/Desktop`, `~/Documents`). macOS evicts files to iCloud and tools then time out reading `node_modules`. The working copy lives at `~/Developer/tripNvibe`.
+7. **Never present unverified stays as real.** Every option carries `stayStatus` (`verified`, `unverified`, `sample`, `web`, `ai`) and the UI shows a label for it. Sample villas are test data and must never be marked verified.
+8. **Do not load sample villas into the live database.** `.env` points at the cloud MongoDB (Atlas). Test against a local `mongod` instead.
+9. **Villa tags are a fixed list** (`VILLA.TAGS`). The CSV import rejects unknown tags. Add a tag in the constants first.
+10. **Do not keep the project in an iCloud-synced folder** (`~/Desktop`, `~/Documents`). macOS evicts files to iCloud and tools then time out reading `node_modules`. The working copy lives at `~/Developer/tripNvibe`.
 
 ## Vibe model
 
@@ -68,12 +81,28 @@ One **primary mood** (required): Couple Getaway, Friends & Celebration, Nature E
 Up to **3 secondary preferences** (optional): Luxury Stay, Games & Activities, Party-Friendly, Nature & Scenic Views, Near the Beach, Private Pool.
 In the code the primary mood is still called `vibeType`; extras are `secondaryPreferences`. The AI prompt treats the primary mood as the main intent and the extras as nice-to-haves.
 
+## How a trip is planned
+
+`POST /vibe/generate` -> `planTrip()` in `src/services/tripPlanner.service.js`:
+
+1. **Requirements** (`requirements.service.js`): a fixed table turns mood and extras into rules. Private Pool, Party-Friendly and Near the Beach are firm must-haves; Luxury Stay, Games & Activities and Nature & Scenic Views only affect ranking. The stay may use 60% of the per-person budget.
+2. **Load villas** for the destination from the catalog (MongoDB). If none and `VILLA_WEB_SEARCH=true`, try the web source.
+3. **No villas at all** -> old behaviour: the AI plans everything, options labelled `ai` ("may not exist").
+4. **Filter** (`villaFilter.js`): drop villas that fail group size, budget or a must-have. If none pass, return `noMatch` with the blocking rule and alternatives; the app shows a "No perfect match yet" screen.
+5. **Rank** (`villaRanker.js`): mood 30, extras 25, price 20, rating 15, past group choices 10. Reasons are built from the villa's data, not by the AI.
+6. **AI itineraries** around the top 4 villas. The AI must copy each villa's id; options naming an unknown villa are dropped, and the real villa name and a minimum cost are enforced.
+7. **Feedback**: when a room finalizes, the winning villa gets `stats.chosen + 1`, the others `stats.rejected + 1` (counted once per room).
+
+**Villa data is the client's responsibility.** Load it with the CSV import (columns are documented in `scripts/importVillas.js`) or replace `villaCatalog.service.js` with a partner API (for example Expedia Rapid or Rentals United). Nothing else needs to change.
+
+The web source (`webVillaSource.service.js`) uses Gemini Google Search grounding. On 2026-12-14 the project's Gemini key returned a quota error (429) for search grounding while plain calls worked, so it is untested and off by default.
+
 ## Branches
 
 | Branch | Purpose | State |
 |---|---|---|
 | `main` | Live version | Does not yet include the multi-vibe or room-code changes |
-| `feature/multi-vibe-room-code` | Roadmap items 1 and 2 (primary mood + up to 3 extras, room code only at creation) | Pushed. Lint and build pass, backend validation tested. **Not yet clicked through in a browser.** Not merged |
+| `feature/multi-vibe-room-code` | Roadmap items 1 and 2, plus the villa matching flow (requirements, filters, no-match, ranking with reasons, feedback, CSV import, stay labels) | Pushed. Unit tests, lint and build pass; API tested end to end against a local MongoDB with sample villas and live Gemini. **Not yet clicked through in a browser.** Not merged |
 
 Keep this table up to date when branches are created or merged.
 
@@ -85,6 +114,7 @@ Keep this table up to date when branches are created or merged.
 | 2. Room code only at creation | Done on the feature branch |
 | 3. Photos and videos of each option | Not started. The client document gives no detail: need to know which media and where from |
 | 4. Redesign the dashboard | Not started. Need to know which screen testers found confusing |
-| Flowchart: verified villa database, hard filters, scoring and ranking, "no eligible villas" path, choice/rejection feedback loop | Not started. Large separate project: the app currently has no villa data and asks the AI to invent options |
-
-Idea that needs no villa database: have the AI explain why each option fits the chosen mood and extras.
+| Flowchart: requirements, hard filters, "no eligible villas" path, scoring and ranking, reasons, choice/rejection feedback | Built on the feature branch. Works with any villa data loaded |
+| Flowchart: verified villa database | **Waiting on the client.** Only 8 sample villas exist. Without real data, destinations fall back to AI-planned stays labelled "may not exist" |
+| Flowchart: save and compare | Not built (rooms and voting exist) |
+| Photos per villa | The villa record has a `photos` field and the cards use it; until the client supplies photos, cards show area scenery from Unsplash |

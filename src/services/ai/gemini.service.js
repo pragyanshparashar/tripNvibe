@@ -79,3 +79,25 @@ async function generateTripItinerary(prompt){
 }
 
 module.exports = generateTripItinerary;
+
+// Single call with Google Search grounding, used only by the optional web villa
+// source. Returns the model's text plus the web pages it consulted. Needs a key
+// whose plan includes search grounding; otherwise it throws and the caller moves on.
+async function searchWithGrounding(prompt){
+    const response = await ai.models.generateContent({
+        model: GEMINI.FALLBACK_MODEL,
+        contents: prompt,
+        config: {
+            tools: [{ googleSearch: {} }],
+            abortSignal: AbortSignal.timeout(GEMINI.REQUEST_TIMEOUT_MS)
+        }
+    })
+
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+    return {
+        text: response.text || "",
+        sources: chunks.map((c) => c.web?.uri).filter(Boolean)
+    };
+}
+
+module.exports.searchWithGrounding = searchWithGrounding;

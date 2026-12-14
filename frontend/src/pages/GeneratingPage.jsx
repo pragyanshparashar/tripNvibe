@@ -5,6 +5,7 @@ import { generateTrip } from '../services/vibeService'
 import { isPrimaryMood } from '../constants/vibes'
 import LoadingScreen from '../components/common/LoadingScreen'
 import ErrorState from '../components/common/ErrorState'
+import NoMatchState from '../components/itinerary/NoMatchState'
 
 const loadingMessages = [
   'Mixing your vibe with the map…',
@@ -19,6 +20,7 @@ export default function GeneratingPage() {
   const navigate = useNavigate()
   const { preferences, setItineraryOptions } = useTrip()
   const [error, setError] = useState(null)
+  const [noMatch, setNoMatch] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const hasRequiredFields = Boolean(
     preferences.destination &&
@@ -38,9 +40,14 @@ export default function GeneratingPage() {
 
     requestInFlight.current = true
     setError(null)
+    setNoMatch(null)
 
     generateTrip(preferences)
-      .then((tripOptions) => {
+      .then(({ tripOptions, noMatch: result }) => {
+        if (result) {
+          setNoMatch(result)
+          return
+        }
         setItineraryOptions(tripOptions)
         navigate('/itineraries')
       })
@@ -62,6 +69,10 @@ export default function GeneratingPage() {
         retryLabel="Go to Vibe Check"
       />
     )
+  }
+
+  if (noMatch) {
+    return <NoMatchState noMatch={noMatch} onAdjust={() => navigate('/vibe-check')} />
   }
 
   if (error) {

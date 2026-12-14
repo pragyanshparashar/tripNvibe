@@ -1,0 +1,9 @@
+externalId,name,destination,area,description,pricePerNight,maxGuests,bedrooms,rating,tags,photos,sourceUrl,source,verified
+sample-goa-01,SAMPLE Villa 01 (test data),Goa,Candolim,Placeholder record for testing the matching flow. Not a real property.,9500,8,4,4.4,private_pool|party_friendly|games,,,sample,false
+sample-goa-02,SAMPLE Villa 02 (test data),Goa,Anjuna,Placeholder record for testing the matching flow. Not a real property.,14000,10,5,4.6,private_pool|party_friendly|luxury|games,,,sample,false
+sample-goa-03,SAMPLE Villa 03 (test data),Goa,Palolem,Placeholder record for testing the matching flow. Not a real property.,7000,6,3,4.2,beachfront|scenic|nature,,,sample,false
+sample-goa-04,SAMPLE Villa 04 (test data),Goa,Vagator,Placeholder record for testing the matching flow. Not a real property.,18000,12,6,4.8,private_pool|luxury|party_friendly|scenic,,,sample,false
+sample-goa-05,SAMPLE Villa 05 (test data),Goa,Arambol,Placeholder record for testing the matching flow. Not a real property.,5500,4,2,4.0,scenic|nature|beachfront,,,sample,false
+sample-goa-06,SAMPLE Villa 06 (test data),Goa,Calangute,Placeholder record for testing the matching flow. Not a real property.,11000,8,4,4.3,private_pool|beachfront|games|family_friendly,,,sample,false
+sample-goa-07,SAMPLE Villa 07 (test data),Goa,Assagao,Placeholder record for testing the matching flow. Not a real property.,16500,6,3,4.7,private_pool|luxury|scenic,,,sample,false
+sample-goa-08,SAMPLE Villa 08 (test data),Goa,Morjim,Placeholder record for testing the matching flow. Not a real property.,8000,10,5,4.1,beachfront|party_friendly|games,,,sample,false

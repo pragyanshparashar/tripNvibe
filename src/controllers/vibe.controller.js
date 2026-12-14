@@ -1,7 +1,4 @@
-const buildPrompt = require("../services/ai/promptBuilder.service");
-const generateTripItinerary = require("../services/ai/gemini.service");
-const parseItineraryResponse = require("../services/ai/itineraryParser.service");
-const validateBudget = require("../services/ai/budgetValidator.service");
+const { planTrip } = require("../services/tripPlanner.service");
 
 const {
   successResponse
@@ -72,27 +69,14 @@ async function generateTrip(req, res, next) {
       secondaryPreferences
     };
 
-    // Step 1: Build Gemini prompt
-    const prompt = buildPrompt(tripDetails);
-
-    // Step 2: Send prompt to Gemini
-    const aiResponse = await generateTripItinerary(prompt);
-
-    // Step 3: Parse Gemini response
-    const parsedResponse = parseItineraryResponse(aiResponse);
-
-    // Step 4: Validate generated itineraries
-    const validTripOptions = validateBudget(
-      parsedResponse.tripOptions,
-      budget
-    );
+    // Requirements -> villa filters -> ranking -> AI itineraries around the
+    // matched villas (or AI-only planning when there is no villa data).
+    const { tripOptions, noMatch } = await planTrip(tripDetails);
 
     return successResponse(
       res,
-      "Trip itinerary generated successfully",
-      {
-        tripOptions: validTripOptions
-      }
+      noMatch ? noMatch.message : "Trip itinerary generated successfully",
+      { tripOptions, noMatch }
     );
   } catch (error) {
     next(error);

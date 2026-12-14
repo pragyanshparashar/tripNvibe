@@ -53,4 +53,45 @@ const VIBE = {
     MAX_SECONDARY_PREFERENCES : 3
 }
 
-module.exports = {ROOM_STATUS,GEMINI,VIBE};
+// Villa matching. Amenity tags are the shared vocabulary between the villa
+// catalog (CSV / database) and the rules below.
+const VILLA = {
+    TAGS : [
+        'private_pool', 'luxury', 'games', 'party_friendly',
+        'scenic', 'beachfront', 'nature', 'family_friendly'
+    ],
+
+    // Firm yes/no rules: a villa without the tag is dropped. Reserved for
+    // facts about the property or its house rules. Subjective extras
+    // (luxury, games, scenic views) only influence ranking.
+    HARD_PREFERENCE_TAGS : {
+        'Private Pool'   : 'private_pool',
+        'Party-Friendly' : 'party_friendly',
+        'Near the Beach' : 'beachfront'
+    },
+    SOFT_PREFERENCE_TAGS : {
+        'Luxury Stay'           : 'luxury',
+        'Games & Activities'    : 'games',
+        'Nature & Scenic Views' : 'scenic'
+    },
+
+    // Tags that suggest a villa suits each primary mood, used for ranking only.
+    MOOD_TAGS : {
+        'Couple Getaway'        : ['luxury', 'private_pool', 'scenic'],
+        'Friends & Celebration' : ['party_friendly', 'games', 'private_pool'],
+        'Nature Escape'         : ['nature', 'scenic'],
+        'Adventure & Camping'   : ['nature', 'games']
+    },
+
+    // Budget is per person for the whole trip. The stay may use this share of
+    // it; the rest is left for food, transport and activities.
+    STAY_BUDGET_SHARE : 0.6,
+
+    // How many villas are handed to the AI to build itineraries around.
+    MAX_OPTIONS : 4,
+
+    // Ranking weights (sum to 100).
+    WEIGHTS : { mood : 30, preferences : 25, price : 20, rating : 15, feedback : 10 }
+}
+
+module.exports = {ROOM_STATUS,GEMINI,VIBE,VILLA};
