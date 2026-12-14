@@ -13,7 +13,7 @@ function readErrorCode(error){
     return match ? Number(match[1]) : null;
 }
 
-async function callModel(model, prompt){
+async function callModel(model, prompt, timeoutMs = GEMINI.REQUEST_TIMEOUT_MS){
     const response = await ai.models.generateContent({
         model,
         contents: prompt,
@@ -24,7 +24,7 @@ async function callModel(model, prompt){
             maxOutputTokens: GEMINI.MAX_OUTPUT_TOKENS,
             // Without this a stalled upstream call holds the client's HTTP
             // connection open forever instead of failing.
-            abortSignal: AbortSignal.timeout(GEMINI.REQUEST_TIMEOUT_MS)
+            abortSignal: AbortSignal.timeout(timeoutMs)
         }
     })
 
@@ -89,7 +89,9 @@ async function searchWithGrounding(prompt){
         contents: prompt,
         config: {
             tools: [{ googleSearch: {} }],
-            abortSignal: AbortSignal.timeout(GEMINI.REQUEST_TIMEOUT_MS)
+            // Shorter than a normal call: if search is slow we would rather
+            // move on to Gemini's own knowledge than keep the user waiting.
+            abortSignal: AbortSignal.timeout(GEMINI.WEB_SEARCH_TIMEOUT_MS)
         }
     })
 
@@ -101,3 +103,12 @@ async function searchWithGrounding(prompt){
 }
 
 module.exports.searchWithGrounding = searchWithGrounding;
+
+// Short JSON task (listing or converting villas) on the fast model with a tight
+// limit and no fallback. Keeps the villa steps from eating the time budget the
+// itinerary call needs; the planner treats a failure as "source unavailable".
+async function quickJson(prompt){
+    return callModel(GEMINI.FALLBACK_MODEL, prompt, GEMINI.WEB_SEARCH_TIMEOUT_MS);
+}
+
+module.exports.quickJson = quickJson;

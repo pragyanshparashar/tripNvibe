@@ -40,7 +40,10 @@ function filterVillas(villas, requirements) {
 // When nothing passes, work out which single rule is the blocker: for each rule,
 // how many villas would pass if only that rule were dropped. Returns a message
 // safe to show a user plus concrete alternatives.
-function explainNoMatch(rejected, requirements, destination) {
+// source: "catalog" for the client's villa data; anything else means the
+// villas came from AI search or AI knowledge, so the wording must not claim
+// that no such villa exists at all.
+function explainNoMatch(rejected, requirements, destination, source = "catalog") {
   if (rejected.length === 0) {
     return {
       message: `We don't have any villas listed in ${destination} yet.`,
@@ -73,7 +76,9 @@ function explainNoMatch(rejected, requirements, destination) {
   }
 
   return {
-    message: `No villa in ${destination} matches all of your requirements.`,
+    message: source === "catalog"
+      ? `No villa in ${destination} matches all of your requirements.`
+      : `None of the villas our AI found in ${destination} match all of your requirements.`,
     suggestions
   };
 }

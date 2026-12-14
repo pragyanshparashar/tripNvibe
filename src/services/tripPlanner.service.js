@@ -7,6 +7,7 @@ const { filterVillas, explainNoMatch, stayCost } = require("./villa/villaFilter"
 const { rankVillas } = require("./villa/villaRanker");
 const { findCatalogVillas } = require("./villa/villaCatalog.service");
 const webVillaSource = require("./villa/webVillaSource.service");
+const { findKnownVillas } = require("./villa/aiKnowledgeVillaSource.service");
 const { VILLA } = require("../constants/app.constants");
 
 // How trustworthy the stay in an option is. The UI shows a label for each.
@@ -14,32 +15,35 @@ const { VILLA } = require("../constants/app.constants");
 //   unverified - catalog villa not yet checked by a person
 //   sample - test data, never a real property
 //   web - found by AI web search, not verified
-//   ai - no villa data: the AI named the stay itself, it may not exist
+//   ai_known - suggested by Gemini from its own knowledge, may be outdated
+//   ai - last resort: the AI named the stay inside the itinerary, it may not exist
 function stayStatus(villa) {
   if (!villa) return "ai";
   if (villa.source === "sample") return "sample";
   if (villa.source === "web") return "web";
+  if (villa.source === "ai_known") return "ai_known";
   return villa.verified ? "verified" : "unverified";
 }
 
-async function loadVillas(destination, requirements) {
-  let villas = [];
+// Villa sources, tried in order until one gives villas that fit:
+//   1. catalog  - the client's villa database (verified data wins)
+//   2. web      - Gemini web search (needs a plan with search grounding)
+//   3. ai_known - Gemini's own knowledge, when web search is unavailable
+// A source that errors or returns nothing is skipped, never fatal.
+const SOURCES = [
+  { name: "catalog", find: (destination) => findCatalogVillas(destination) },
+  { name: "web", enabled: () => webVillaSource.isEnabled(), find: (d, r) => webVillaSource.findWebVillas(d, r) },
+  { name: "ai_known", find: (d, r) => findKnownVillas(d, r) }
+];
+
+async function trySource(source, destination, requirements) {
+  if (source.enabled && !source.enabled()) return [];
   try {
-    villas = await findCatalogVillas(destination);
+    return await source.find(destination, requirements);
   } catch (error) {
-    // A database problem must not take trip planning down with it.
-    console.log("VILLA CATALOG ERROR:", error.message);
+    console.log(`VILLA SOURCE ${source.name} FAILED:`, error.message.slice(0, 200));
+    return [];
   }
-
-  if (villas.length === 0 && webVillaSource.isEnabled()) {
-    try {
-      villas = await webVillaSource.findWebVillas(destination, requirements);
-    } catch (error) {
-      console.log("WEB VILLA SEARCH ERROR:", error.message);
-    }
-  }
-
-  return villas;
 }
 
 // Joins each AI option to the real villa it was built around. Options that
@@ -84,30 +88,7 @@ function attachVillas(tripOptions, matched, requirements) {
   return result;
 }
 
-// Returns { tripOptions, noMatch }. noMatch is set (and tripOptions empty) when
-// villas exist for the destination but none fits the user's firm requirements.
-async function planTrip(tripDetails) {
-  const requirements = buildRequirements(tripDetails);
-  const villas = await loadVillas(tripDetails.destination, requirements);
-
-  // No villa data for this destination: fall back to AI-only planning, labelled.
-  if (villas.length === 0) {
-    const aiResponse = await generateTripItinerary(buildPrompt(tripDetails));
-    const { tripOptions } = parseItineraryResponse(aiResponse);
-    const options = validateBudget(tripOptions, tripDetails.budget).map((option) => ({
-      ...option,
-      stayStatus: "ai",
-      matchReasons: [],
-      villa: null
-    }));
-    return { tripOptions: options, noMatch: null };
-  }
-
-  const { eligible, rejected } = filterVillas(villas, requirements);
-  if (eligible.length === 0) {
-    return { tripOptions: [], noMatch: explainNoMatch(rejected, requirements, tripDetails.destination) };
-  }
-
+async function planWithVillas(tripDetails, requirements, eligible) {
   const matched = rankVillas(eligible, requirements).slice(0, VILLA.MAX_OPTIONS);
   const aiResponse = await generateTripItinerary(buildPrompt(tripDetails, matched, requirements));
   const { tripOptions } = parseItineraryResponse(aiResponse);
@@ -122,7 +103,50 @@ async function planTrip(tripDetails) {
 
   // Keep the best-ranked villa first, whatever order the AI wrote them in.
   options.sort((a, b) => b.matchScore - a.matchScore);
-  return { tripOptions: validateBudget(options, tripDetails.budget), noMatch: null };
+  return validateBudget(options, tripDetails.budget);
+}
+
+// Last resort: no source produced a fitting villa, so the AI plans the whole
+// trip and names the stay itself. Labelled "may not exist" in the app.
+async function planWithoutVillas(tripDetails) {
+  const aiResponse = await generateTripItinerary(buildPrompt(tripDetails));
+  const { tripOptions } = parseItineraryResponse(aiResponse);
+  return validateBudget(tripOptions, tripDetails.budget).map((option) => ({
+    ...option,
+    stayStatus: "ai",
+    matchReasons: [],
+    villa: null
+  }));
+}
+
+// Returns { tripOptions, noMatch, villaSource }.
+// noMatch is set (and tripOptions empty) when a source returned villas but none
+// meets the firm requirements: we explain the blocking rule (for example the
+// budget) instead of falling back to stays the AI would have to invent.
+async function planTrip(tripDetails) {
+  const requirements = buildRequirements(tripDetails);
+
+  for (const source of SOURCES) {
+    const villas = await trySource(source, tripDetails.destination, requirements);
+    if (villas.length === 0) continue;
+
+    const { eligible, rejected } = filterVillas(villas, requirements);
+    if (eligible.length === 0) {
+      return {
+        tripOptions: [],
+        noMatch: explainNoMatch(rejected, requirements, tripDetails.destination, source.name),
+        villaSource: source.name
+      };
+    }
+
+    return {
+      tripOptions: await planWithVillas(tripDetails, requirements, eligible),
+      noMatch: null,
+      villaSource: source.name
+    };
+  }
+
+  return { tripOptions: await planWithoutVillas(tripDetails), noMatch: null, villaSource: "ai" };
 }
 
 module.exports = { planTrip, attachVillas, stayStatus };

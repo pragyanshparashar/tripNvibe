@@ -82,3 +82,12 @@ test("csv: quoted commas and bad rows are handled with clear errors", () => {
   assert.match(rowToVilla(rows[1]).error, /pricePerNight must be a positive number/);
   assert.match(rowToVilla(rows[2]).error, /unknown tag\(s\) jacuzzi/);
 });
+
+const validateBudget = require("../src/services/ai/budgetValidator.service");
+
+test("budget: nothing affordable gives a clear 422 message, not a generic 500", () => {
+  assert.throws(
+    () => validateBudget([{ estimatedCost: 9000 }], 4000),
+    (err) => err.statusCode === 422 && /couldn't fit a trip within ₹4,000 per person/.test(err.clientMessage)
+  );
+});

@@ -17,7 +17,7 @@ const villaSchema = new mongoose.Schema({
   tags: { type: [String], enum: VILLA.TAGS, default: [] },
   photos: { type: [String], default: [] },
   sourceUrl: { type: String, default: "" },
-  source: { type: String, enum: ["catalog", "sample", "web"], default: "catalog" },
+  source: { type: String, enum: ["catalog", "sample", "web", "ai_known"], default: "catalog" },
   verified: { type: Boolean, default: false },
   // Feedback counters that feed the ranking.
   stats: {

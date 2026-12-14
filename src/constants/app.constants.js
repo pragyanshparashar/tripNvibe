@@ -29,7 +29,12 @@ const GEMINI = {
     // swings widely (13s, 46s, and one run past 90s), so this is set to give up
     // on a slow primary early rather than ride it out — the lite fallback
     // answers in under 10s, making fail-fast-then-retry the faster path.
-    REQUEST_TIMEOUT_MS : 45000
+    REQUEST_TIMEOUT_MS : 45000,
+
+    // Ceiling for each villa step (web search, and the quick JSON calls that
+    // list or convert villas). Kept short so the itinerary call that follows
+    // still fits inside the app's 120 s request limit.
+    WEB_SEARCH_TIMEOUT_MS : 25000
 }
 
 // The trip's intent is one primary mood plus optional secondary preferences.

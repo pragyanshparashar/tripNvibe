@@ -19,9 +19,12 @@ function validateBudget(tripOptions, userBudget) {
   });
 
   if (validTripOptions.length === 0) {
-    throw new Error(
-      "No itinerary was generated within the selected budget"
-    );
+    // A user-fixable problem, so say what to change instead of a generic 500.
+    const error = new Error("No itinerary was generated within the selected budget");
+    error.statusCode = 422;
+    error.clientMessage =
+      `We couldn't fit a trip within ₹${Number(userBudget).toLocaleString("en-IN")} per person. Try raising the budget or shortening the trip.`;
+    throw error;
   }
 
   return validTripOptions;

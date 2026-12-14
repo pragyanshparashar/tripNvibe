@@ -71,12 +71,12 @@ async function generateTrip(req, res, next) {
 
     // Requirements -> villa filters -> ranking -> AI itineraries around the
     // matched villas (or AI-only planning when there is no villa data).
-    const { tripOptions, noMatch } = await planTrip(tripDetails);
+    const { tripOptions, noMatch, villaSource } = await planTrip(tripDetails);
 
     return successResponse(
       res,
       noMatch ? noMatch.message : "Trip itinerary generated successfully",
-      { tripOptions, noMatch }
+      { tripOptions, noMatch, villaSource }
     );
   } catch (error) {
     next(error);
