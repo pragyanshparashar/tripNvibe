@@ -6,11 +6,16 @@ const ai = new GoogleGenAI({
 })
 
 // The SDK surfaces upstream failures as an Error whose message is the raw JSON
-// error body. Pull the HTTP code out so callers can tell a quota problem (429)
-// apart from a bad request or an outage.
-function readErrorCode(error){
-    const match = /"code"\s*:\s*(\d+)/.exec(error.message || "");
-    return match ? Number(match[1]) : null;
+// error body; readErrorCode pulls the HTTP code out so callers can tell a quota
+// problem (429) apart from a bad request or an outage.
+const { retryOnOverload, readErrorCode } = require("./retry");
+
+// The fallback model's 503s clear within seconds, so it gets a few quick tries.
+function callFallback(prompt, timeoutMs, label){
+    return retryOnOverload(
+        () => callModel(GEMINI.FALLBACK_MODEL, prompt, timeoutMs),
+        { attempts: GEMINI.FALLBACK_ATTEMPTS, delayMs: GEMINI.RETRY_DELAY_MS, label }
+    );
 }
 
 async function callModel(model, prompt, timeoutMs = GEMINI.REQUEST_TIMEOUT_MS){
@@ -44,7 +49,7 @@ async function callModel(model, prompt, timeoutMs = GEMINI.REQUEST_TIMEOUT_MS){
 
 async function generateTripItinerary(prompt){
     try {
-        return await callModel(GEMINI.MODEL, prompt);
+        return await callModel(GEMINI.MODEL, prompt, GEMINI.PRIMARY_TIMEOUT_MS);
     } catch (error){
         const code = readErrorCode(error);
         console.log(`GEMINI ERROR (${GEMINI.MODEL}, code ${code}):`, error.message);
@@ -58,7 +63,7 @@ async function generateTripItinerary(prompt){
 
         try {
             console.log(`GEMINI: retrying on ${GEMINI.FALLBACK_MODEL}`);
-            return await callModel(GEMINI.FALLBACK_MODEL, prompt);
+            return await callFallback(prompt, GEMINI.REQUEST_TIMEOUT_MS, "itinerary");
         } catch (fallbackError){
             const fallbackCode = readErrorCode(fallbackError);
             console.log(`GEMINI ERROR (${GEMINI.FALLBACK_MODEL}, code ${fallbackCode}):`, fallbackError.message);
@@ -105,10 +110,10 @@ async function searchWithGrounding(prompt){
 module.exports.searchWithGrounding = searchWithGrounding;
 
 // Short JSON task (listing or converting villas) on the fast model with a tight
-// limit and no fallback. Keeps the villa steps from eating the time budget the
+// limit, retried only on quick overload errors. Keeps the villa steps from eating the time budget the
 // itinerary call needs; the planner treats a failure as "source unavailable".
 async function quickJson(prompt){
-    return callModel(GEMINI.FALLBACK_MODEL, prompt, GEMINI.WEB_SEARCH_TIMEOUT_MS);
+    return callFallback(prompt, GEMINI.WEB_SEARCH_TIMEOUT_MS, "villa list");
 }
 
 module.exports.quickJson = quickJson;

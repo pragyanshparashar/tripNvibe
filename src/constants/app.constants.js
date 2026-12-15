@@ -31,6 +31,17 @@ const GEMINI = {
     // answers in under 10s, making fail-fast-then-retry the faster path.
     REQUEST_TIMEOUT_MS : 45000,
 
+    // Limit for the primary model only. Shorter than REQUEST_TIMEOUT_MS so a
+    // primary that hangs (seen 2026-12-15: no answer at all, even to a one-line
+    // prompt) leaves time for the fallback and its retries within the app's
+    // 120 s request limit.
+    PRIMARY_TIMEOUT_MS : 30000,
+
+    // Tries on the fallback model when it answers "503 high demand". Those
+    // errors come back in about a second, so retries cost little time.
+    FALLBACK_ATTEMPTS : 3,
+    RETRY_DELAY_MS : 1500,
+
     // Ceiling for each villa step (web search, and the quick JSON calls that
     // list or convert villas). Kept short so the itinerary call that follows
     // still fits inside the app's 120 s request limit.
