@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { formatCurrency } from '../../utils/format'
 import { usePhoto } from '../../hooks/usePhoto'
-import StayBadge from '../itinerary/StayBadge'
 
 export default function VoteOptionCard({ itinerary, index, voteCount, totalVotes, isMyVote, onVote, onViewDetail }) {
   const percentage = totalVotes > 0 ? Math.round((voteCount / totalVotes) * 100) : 0
@@ -52,9 +51,6 @@ export default function VoteOptionCard({ itinerary, index, voteCount, totalVotes
             </span>
           </div>
 
-          <div className="mt-2">
-            <StayBadge status={itinerary.stayStatus} />
-          </div>
           {itinerary.villa && (
             <p className="mt-2 font-body text-sm font-semibold text-navy-700">🏡 {itinerary.villa.name}</p>
           )}

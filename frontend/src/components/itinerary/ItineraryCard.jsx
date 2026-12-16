@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { formatCurrency } from '../../utils/format'
 import { usePhoto } from '../../hooks/usePhoto'
-import StayBadge from './StayBadge'
 import MatchReasons from './MatchReasons'
 
 const accentClasses = [
@@ -90,7 +89,6 @@ export default function ItineraryCard({ itinerary, index, onView, onToggleSelect
 
       <div className="flex flex-1 flex-col px-6 py-5">
         <div>
-          <StayBadge status={itinerary.stayStatus} />
           {itinerary.villa && (
             <p className="mt-2 font-display text-sm font-semibold text-navy-800">
               🏡 {itinerary.villa.name}

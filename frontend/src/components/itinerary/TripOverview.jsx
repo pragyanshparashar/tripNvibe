@@ -1,5 +1,4 @@
 import { formatCurrency, formatDateRange, tripDurationInDays } from '../../utils/format'
-import StayBadge from './StayBadge'
 import MatchReasons from './MatchReasons'
 
 function StatBlock({ label, value }) {
@@ -17,7 +16,6 @@ export default function TripOverview({ itinerary, preferences }) {
 
   return (
     <div className="rounded-3xl bg-white p-6 shadow-soft sm:p-8">
-      <StayBadge status={itinerary.stayStatus} className="mb-3" />
       <h2 className="font-display text-2xl font-bold text-navy-900">{itinerary.title}</h2>
       {itinerary.summary && <p className="mt-3 font-body text-navy-600">{itinerary.summary}</p>}
 
